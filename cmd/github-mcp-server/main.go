@@ -65,6 +65,50 @@ var (
 			return ghmcp.RunStdioServer(stdioServerConfig)
 		},
 	}
+
+	httpCmd = &cobra.Command{
+		Use:   "http",
+		Short: "Start HTTP server",
+		Long:  `Start a server that communicates via HTTP using JSON-RPC messages over streamable HTTP transport.`,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			token := viper.GetString("personal_access_token")
+			if token == "" {
+				return errors.New("GITHUB_PERSONAL_ACCESS_TOKEN not set")
+			}
+
+			// If you're wondering why we're not using viper.GetStringSlice("toolsets"),
+			// it's because viper doesn't handle comma-separated values correctly for env
+			// vars when using GetStringSlice.
+			// https://github.com/spf13/viper/issues/380
+			var enabledToolsets []string
+			if err := viper.UnmarshalKey("toolsets", &enabledToolsets); err != nil {
+				return fmt.Errorf("failed to unmarshal toolsets: %w", err)
+			}
+
+			// No passed toolsets configuration means we enable the default toolset
+			if len(enabledToolsets) == 0 {
+				enabledToolsets = []string{github.ToolsetMetadataDefault.ID}
+			}
+
+			httpServerConfig := ghmcp.HTTPServerConfig{
+				Version:              version,
+				Host:                 viper.GetString("host"),
+				Token:                token,
+				EnabledToolsets:      enabledToolsets,
+				DynamicToolsets:      viper.GetBool("dynamic_toolsets"),
+				ReadOnly:             viper.GetBool("read-only"),
+				ExportTranslations:   viper.GetBool("export-translations"),
+				EnableCommandLogging: viper.GetBool("enable-command-logging"),
+				LogFilePath:          viper.GetString("log-file"),
+				ContentWindowSize:    viper.GetInt("content-window-size"),
+				Port:                 viper.GetInt("http-port"),
+				Address:              viper.GetString("http-address"),
+				CertFile:             viper.GetString("http-cert-file"),
+				KeyFile:              viper.GetString("http-key-file"),
+			}
+			return ghmcp.RunHTTPServer(httpServerConfig)
+		},
+	}
 )
 
 func init() {
@@ -93,8 +137,21 @@ func init() {
 	_ = viper.BindPFlag("host", rootCmd.PersistentFlags().Lookup("gh-host"))
 	_ = viper.BindPFlag("content-window-size", rootCmd.PersistentFlags().Lookup("content-window-size"))
 
+	// Add HTTP-specific flags
+	httpCmd.Flags().Int("http-port", 8080, "Port to listen on for HTTP server")
+	httpCmd.Flags().String("http-address", "0.0.0.0", "Address to bind to for HTTP server")
+	httpCmd.Flags().String("http-cert-file", "", "Path to TLS certificate file for HTTPS")
+	httpCmd.Flags().String("http-key-file", "", "Path to TLS key file for HTTPS")
+
+	// Bind HTTP flags to viper
+	_ = viper.BindPFlag("http-port", httpCmd.Flags().Lookup("http-port"))
+	_ = viper.BindPFlag("http-address", httpCmd.Flags().Lookup("http-address"))
+	_ = viper.BindPFlag("http-cert-file", httpCmd.Flags().Lookup("http-cert-file"))
+	_ = viper.BindPFlag("http-key-file", httpCmd.Flags().Lookup("http-key-file"))
+
 	// Add subcommands
 	rootCmd.AddCommand(stdioCmd)
+	rootCmd.AddCommand(httpCmd)
 }
 
 func initConfig() {

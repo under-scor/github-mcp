@@ -29,4 +29,8 @@ COPY --from=build /bin/github-mcp-server .
 # Set the entrypoint to the server binary
 ENTRYPOINT ["/server/github-mcp-server"]
 # Default arguments for ENTRYPOINT
-CMD ["http"]
+# Use "stdio" for stdio transport or "http" for HTTP transport
+CMD ["stdio"]
+
+# Expose HTTP port (used when running with "http" command)
+EXPOSE 8080
