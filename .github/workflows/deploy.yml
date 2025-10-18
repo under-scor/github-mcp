@@ -58,7 +58,7 @@ jobs:
           host: ${{ secrets.ssh_host }}
           username: ${{ secrets.ssh_user }}
           port: ${{ secrets.ssh_port }}
-          passphrase: ${{ secrets.ssh_passphrase }}
+          # passphrase: ${{ secrets.ssh_passphrase }}
 
           script: |
             ${{ secrets.config_file }}
