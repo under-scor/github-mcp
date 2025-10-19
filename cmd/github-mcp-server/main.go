@@ -138,7 +138,7 @@ func init() {
 	_ = viper.BindPFlag("content-window-size", rootCmd.PersistentFlags().Lookup("content-window-size"))
 
 	// Add HTTP-specific flags
-	httpCmd.Flags().Int("http-port", 8080, "Port to listen on for HTTP server")
+	httpCmd.Flags().Int("http-port", 8800, "Port to listen on for HTTP server")
 	httpCmd.Flags().String("http-address", "0.0.0.0", "Address to bind to for HTTP server")
 	httpCmd.Flags().String("http-cert-file", "", "Path to TLS certificate file for HTTPS")
 	httpCmd.Flags().String("http-key-file", "", "Path to TLS key file for HTTPS")
@@ -158,7 +158,6 @@ func initConfig() {
 	// Initialize Viper configuration
 	viper.SetEnvPrefix("github")
 	viper.AutomaticEnv()
-
 }
 
 func main() {

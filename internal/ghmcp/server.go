@@ -25,6 +25,21 @@ import (
 	"github.com/shurcooL/githubv4"
 )
 
+// slogAdapter wraps slog.Logger to implement the mcp-go util.Logger interface
+type slogAdapter struct {
+	logger *slog.Logger
+}
+
+// Infof logs an info message with format string
+func (s *slogAdapter) Infof(format string, v ...any) {
+	s.logger.Info(fmt.Sprintf(format, v...))
+}
+
+// Errorf logs an error message with format string
+func (s *slogAdapter) Errorf(format string, v ...any) {
+	s.logger.Error(fmt.Sprintf(format, v...))
+}
+
 type MCPServerConfig struct {
 	// Version of the server
 	Version string
@@ -224,7 +239,7 @@ type HTTPServerConfig struct {
 	ContentWindowSize int
 
 	// HTTP Server Configuration
-	Port    int    // Port to listen on (e.g., 8080)
+	Port    int    // Port to listen on (e.g., 8800)
 	Address string // Address to bind to (e.g., "0.0.0.0")
 
 	// Optional TLS configuration
@@ -363,22 +378,11 @@ func RunHTTPServer(cfg HTTPServerConfig) error {
 	addr := fmt.Sprintf("%s:%d", cfg.Address, cfg.Port)
 	_, _ = fmt.Fprintf(os.Stderr, "GitHub MCP Server running on HTTP at %s\n", addr)
 
-	// Create HTTP server using mcp-go library
-	httpServer := server.NewStreamableHTTPServer(ghServer)
-
-	// Set TLS configuration if provided
-	if cfg.CertFile != "" && cfg.KeyFile != "" {
-		// Verify TLS files exist
-		if _, err := os.Stat(cfg.CertFile); err != nil {
-			return fmt.Errorf("failed to find TLS certificate file: %w", err)
-		}
-		if _, err := os.Stat(cfg.KeyFile); err != nil {
-			return fmt.Errorf("failed to find TLS key file: %w", err)
-		}
-		// Note: TLS configuration is handled by the StreamableHTTPServer.Start() method
-		// when tlsCertFile and tlsKeyFile are set via reflection or direct field access
-		// For now, we'll use the Start method which handles TLS internally
-	}
+	// Create HTTP server with logger option
+	httpServer := server.NewStreamableHTTPServer(ghServer,
+		server.WithLogger(&slogAdapter{logger: logger}),
+	)
+	logger.Info("HTTP server created with logging enabled")
 
 	// Start listening on HTTP
 	errC := make(chan error, 1)

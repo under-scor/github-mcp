@@ -33,4 +33,4 @@ ENTRYPOINT ["/server/github-mcp-server"]
 CMD ["stdio"]
 
 # Expose HTTP port (used when running with "http" command)
-EXPOSE 8080
+EXPOSE 8800
